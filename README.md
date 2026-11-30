@@ -34,6 +34,7 @@
 - [État du projet](#état-du-projet)
 - [Usage de l’intelligence artificielle](#usage-de-lintelligence-artificielle)
 - [Auteur et licence](#auteur-et-licence)
+- [Mention](#avertissement-relatif-a-lusage-de-lia)
 
 ## Pourquoi ce projet ?
 
@@ -207,3 +208,7 @@ L’intelligence artificielle a toutefois constitué un atout majeur dans le dé
 **RIBOTE--MORAL Noa** : [Portfolio](https://noaribote.fr) · [LinkedIn](https://www.linkedin.com/in/ribote-noa)
 
 Le projet déclare la licence de **license.md** dans `package.json`. Consultez [license.md](license.md) pour les conditions de licence détaillées.
+
+## Avertissement relatif à l'usage de l'IA
+
+L’auteur a utilisé des outils d’intelligence artificielle générative comme aide au développement, notamment pour certaines tâches complexes ou répétitives. Il a examiné et vérifié les contenus générés avant leur intégration au projet et demeure responsable du code et des choix de conception.
