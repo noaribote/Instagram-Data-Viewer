@@ -128,35 +128,137 @@ Les archives web sont associées au navigateur et à l’adresse du site. Elles 
 
 ## Structure du projet
 
+Le dépôt contient deux interfaces distinctes : l’application de bureau Electron, dont les fichiers sont principalement à la racine, et l’application web locale dans `.web/`. Elles partagent certains services et le cache de profils, mais le stockage des archives diffère : fichiers locaux pour Electron et IndexedDB pour le navigateur.
+
 ```text
 .
-├── public/                      # Captures des deux interfaces
-│   ├── desktop.png              # Aperçu de la version bureau
-│   └── web.png                  # Aperçu de la version web
-├── .web/                        # Interface navigateur et serveur HTTP/API local
-│   ├── assets/                  # Styles et images propres à l’interface web
-│   ├── controllers/             # Contrôleur de l’application web
-│   ├── models/                  # Import, stockage IndexedDB et recherche côté navigateur
-│   ├── views/                   # Construction et rendu des vues web
-│   ├── index.html               # Point d’entrée web
-│   └── server.js                # Serveur statique local et API de profils
-├── assets/                      # Styles, images et icônes de l’application de bureau
-├── controllers/                 # Contrôleurs Electron et vues de bureau
-├── models/                      # Accès au modèle local, copie, runtime Python et médias
-├── services/                    # Scripts Python de profils et téléchargement de médias
-├── views/                       # Pages et scripts de l’interface Electron
-│   ├── js/                      # Vues de l’interface de bureau
-│   └── pages/                   # Pages statistiques, contacts, messages et profils
-├── FAQ.md                       # Dépannage du démarrage
-├── main.js                      # Entrée de l’application Electron
-├── preload.js                   # API sécurisée entre Electron et l’interface
-├── renderer.js                  # Assemblage des contrôleurs de rendu
-├── package.json                 # Dépendances et commandes npm
-├── start.bat                    # Installation et lancement sous Windows
-└── start.sh                     # Installation et lancement sous macOS/Linux
+├── assets/                           # Ressources visuelles et styles de l’application de bureau
+│   ├── css/                          # Feuilles de style principales et styles par section
+│   └── images/                       # Logos, icônes et images par défaut
+├── controllers/                      # Logique applicative et coordination entre interface et modèles
+│   ├── AppController.js              # Initialisation de la fenêtre Electron, IPC et services
+│   ├── ModelController.js            # Opérations sur les données locales
+│   ├── ModelViewController.js        # Événements et affichage de la vue des données
+│   ├── DashboardViewController.js    # Chargement des statistiques du tableau de bord
+│   ├── ImportViewController.js       # Import des archives et progression de copie
+│   └── CleanupViewController.js      # Nettoyage des fichiers non JSON
+├── models/                           # Accès aux fichiers, copie, conversion et dépendances externes
+│   ├── ModelRepository.js            # Lecture, indexation et opérations sur les données locales
+│   ├── CopyService.js                # Copie des fichiers importés avec progression/annulation
+│   ├── ImageConversion.js            # Conversion et aperçu de certains formats d’image
+│   ├── PythonRuntime.js              # Sélection de l’interpréteur Python
+│   └── listNoUsername.json           # Liste auxiliaire liée aux profils sans nom utilisateur
+├── model/                            # Données locales créées à l’exécution (ignorées par Git)
+│   └── users/                        # Cache des profils publics récupérés
+├── services/                         # Scripts Python appelés par l’application
+│   ├── scraper.py                    # Récupération d’informations accessibles sur les profils
+│   └── save--storiesig.py            # Automatisation du téléchargement via StoriesIG
+├── views/                            # Documents et interface de l’application de bureau
+│   ├── js/                           # Vues JavaScript (modèle, import, tableau de bord, nettoyage)
+│   ├── pages/                        # Pages statistiques, contacts, messages et profils
+│   ├── home.html                     # Document principal de l’application
+│   └── DataView.html                 # Structure de la vue de navigation des fichiers
+├── .web/                             # Application navigateur et serveur HTTP/API local
+│   ├── assets/                       # Ressources CSS et images de la version web
+│   ├── controllers/                  # Coordination de l’interface web
+│   ├── models/                       # Import, indexation et stockage IndexedDB
+│   ├── views/                        # Rendu et composants des écrans web
+│   ├── index.html                    # Point d’entrée de l’interface web
+│   └── server.js                     # Serveur local, fichiers statiques et API de profils
+├── public/                           # Captures d’écran présentées dans ce README
+│   ├── desktop.png                   # Aperçu de la version bureau
+│   └── web.png                       # Aperçu de la version web
+├── main.js                           # Point d’entrée du processus principal Electron
+├── preload.js                        # Pont IPC limité exposé à l’interface via contextBridge
+├── renderer.js                       # Création et démarrage des contrôleurs de vues
+├── package.json                      # Métadonnées, scripts npm et configuration de compilation
+├── package-lock.json                 # Versions verrouillées des dépendances npm
+├── start.bat                         # Préparation des dépendances et démarrage sous Windows
+├── start.sh                          # Préparation des dépendances et démarrage sous macOS/Linux
+├── FAQ.md                            # Aide au dépannage
+├── TODO.md                           # Notes et tâches de développement
+├── license.md                        # Texte de licence
+└── icon.ico                          # Icône utilisée pour l’application/son installateur
 ```
 
-Les données importées par l’application de bureau se trouvent dans `model/`; ce dossier est créé à l’usage et est ignoré par Git. Le cache des profils est notamment dans `model/users/`.
+### Parcours de démarrage de l’application de bureau
+
+1. `main.js` instancie `AppController`.
+2. `AppController` prépare la fenêtre Electron, charge `views/home.html` et enregistre les gestionnaires IPC qui délèguent les opérations au dépôt et aux services.
+3. `preload.js` expose une API restreinte sous `window.electronAPI`. La page n’appelle donc pas directement les modules Node.js du processus principal.
+4. `renderer.js` instancie les contrôleurs et leurs vues, puis les démarre. Les contrôleurs réagissent aux actions de l’utilisateur et demandent les données via l’API du preload.
+5. `ModelRepository.js` et les services effectuent les opérations sur le système de fichiers ou lancent les outils Python nécessaires.
+
+### Rôle des couches
+
+- **Contrôleurs (`controllers/`)** : reçoivent les événements de l’interface, appellent les opérations nécessaires et transmettent les résultats aux vues.
+- **Modèles et services (`models/`, `services/`)** : encapsulent la lecture et l’écriture des fichiers, la copie, les conversions et les tâches externes Python/Playwright.
+- **Vues (`views/`, `assets/`)** : décrivent les écrans et leur présentation. Les scripts de `views/js/` construisent et mettent à jour l’interface.
+- **Interface web (`.web/`)** : application autonome pour navigateur. Les archives y sont traitées et conservées dans IndexedDB; `.web/server.js` sert l’interface et fournit l’API locale utilisée pour les profils.
+
+### Détail des modules de bureau
+
+#### Processus Electron et communication
+
+- `main.js` est le point d’entrée déclaré par `package.json`; il démarre `AppController`.
+- `controllers/AppController.js` crée la fenêtre principale (dimensions minimales, icône, thème sombre), charge `views/home.html`, désactive le menu natif et prépare les gestionnaires IPC. Il ouvre les liens HTTP(S) externes dans le navigateur système.
+- `preload.js` expose `window.electronAPI` au rendu avec `contextBridge`. Son API couvre les demandes de lecture, recherche, import, suppression, téléchargement, sélection de dossiers et les événements de progression. L’interface ne reçoit pas directement `ipcRenderer`.
+- `controllers/ModelController.js` associe les noms de méthodes IPC à `ModelRepository`, `CopyService` et aux boîtes de dialogue Electron. C’est la frontière entre les demandes de l’interface et les opérations privilégiées du processus principal.
+- `renderer.js` instancie les contrôleurs d’interface (`ModelViewController`, `DashboardViewController`, `ImportViewController`, `CleanupViewController`) avec leurs classes de vue respectives, puis appelle leur méthode `start()`.
+
+Les demandes ponctuelles utilisent généralement `invoke/handle` et renvoient une réponse. Les traitements longs, tels que la copie, le nettoyage et les téléchargements de médias, envoient également des événements de progression; le preload fournit des fonctions d’abonnement qui retournent une fonction de désabonnement.
+
+#### Contrôleurs et vues de bureau
+
+- `ModelViewController` actualise périodiquement la liste des fichiers JSON et la taille des fichiers non JSON, évite les chargements concurrents, ouvre un JSON choisi et recompose les messages d’une conversation lorsque plusieurs fichiers correspondent à la même discussion.
+- `DashboardViewController` gère la recherche avec temporisation (pour éviter une requête à chaque frappe), affiche les résultats et actualise les statistiques quand la liste des fichiers change.
+- `ImportViewController` relie la zone de glisser-déposer et le sélecteur de dossiers à `CopyService`, puis présente l’avancement, les collisions de noms et l’annulation.
+- `CleanupViewController` demande confirmation avant de supprimer les fichiers non JSON, suit la progression, puis rafraîchit les vues concernées.
+- `views/js/ModelView.js`, `DashboardView.js`, `ImportView.js` et `CleanupView.js` gèrent respectivement l’affichage du navigateur de fichiers, du tableau de bord, de la fenêtre d’import et du nettoyage. `dom.js` regroupe des aides de manipulation du DOM.
+- `views/js/DataView.js` prend en charge la présentation et les interactions autour du contenu JSON sélectionné. `views/DataView.html` fournit son conteneur.
+- `views/pages/` contient les écrans secondaires : `stats.html` pour les statistiques, `contacts.html` pour les contacts, `messages.html` pour les conversations et `crawler.html` pour la consultation des profils et médias. `page.js` porte leur logique partagée; `page.css` leurs styles.
+
+Les ressources sont séparées par usage : `assets/images/` contient le logo et les images d’interface; `assets/css/style.css` et `cmds.css` portent les styles généraux, tandis que `modal.css`, `media.css` et `data-view.css` ciblent les fenêtres, médias et données. `assets/css/source/` contient les styles détaillés de navigation, tableau de bord, sections et ajustements des dialogues.
+
+#### Données, import et analyses
+
+`models/ModelRepository.js` reçoit le chemin racine des données à l’instanciation et centralise les opérations sur ce répertoire. Il parcourt les fichiers récursivement et retourne des chemins relatifs, tailles et dates de modification. Il gère notamment :
+
+- l’indexation des JSON, le regroupement des fichiers `message_*.json` par conversation et la lecture/suppression d’un fichier;
+- les paramètres locaux et l’état des fichiers épinglés;
+- les statistiques du tableau de bord : relations mutuelles, conversations, messages envoyés et activités représentées dans les fichiers de l’archive;
+- la comparaison abonnés/abonnements et la recherche textuelle dans les JSON;
+- le cache des profils publics, les médias récupérés, leurs aperçus et leur téléchargement;
+- l’inventaire et la suppression des fichiers non JSON.
+
+Le dépôt ignore `config.json` et les JSON situés sous `users/` dans la liste des données d’archive. Il met certains résultats en cache en mémoire afin de ne pas refaire les mêmes calculs tant que les fichiers n’ont pas changé.
+
+`models/CopyService.js` parcourt récursivement les sources choisies, conserve leur structure de dossiers sous le répertoire cible, vérifie les collisions et attend le choix de remplacement de l’utilisateur. Il émet les états de scan, copie, fin, erreur ou annulation. En cas d’annulation, il retire les fichiers copiés par l’opération et les dossiers créés qui sont devenus vides. Les fichiers HEIC sont convertis en PNG avec `models/ImageConversion.js`, qui invoque `ffmpeg`. `models/PythonRuntime.js` choisit l’exécutable Python selon la variable `PYTHON` ou la plateforme.
+
+#### Services externes
+
+- `services/scraper.py` est appelé pour récupérer les informations disponibles sur un profil; les résultats sont conservés par le dépôt dans le cache local.
+- `services/save--storiesig.py` automatise avec Playwright le parcours du service StoriesIG et le téléchargement des médias de profil. Playwright utilise Chromium, installé par les scripts de démarrage.
+- `models/listNoUsername.json` est une donnée auxiliaire lue par le contrôleur pour les fonctionnalités liées aux profils qui n’ont pas de nom d’utilisateur exploitable.
+
+### Détail de l’application web
+
+`.web/server.js` démarre un serveur HTTP Node.js sans framework. Il sert les fichiers statiques de `.web/` et fournit l’API locale utilisée pour les profils publics. Lorsqu’il détecte le dépôt de la racine, il le réutilise pour stocker le cache sous `model/users/`; la variable `PYTHON` peut être définie vers le Python de `.venv`.
+
+Dans le navigateur, `.web/index.html` charge l’application, `.web/controllers/AppController.js` orchestre les interactions, `.web/views/AppView.js` construit les éléments d’interface et `.web/models/LocalDataModel.js` gère les données locales. Ce modèle ouvre la base IndexedDB `instagram-data-viewer-web`, sépare les métadonnées des contenus, et gère la migration de la version précédente de la base avec un état de progression. Les archives web ne sont donc pas écrites dans le dossier `model/`.
+
+Les pages web dédiées des statistiques, contacts, messages et profils sont chargées dans leurs propres documents. `views/pages/page.js` échange avec la fenêtre par `postMessage` pour demander des actions à l’application parente; `.web/controllers/AppController.js` traite ces demandes. `.web/assets/css/web.css` et les feuilles de `source/` définissent la présentation web.
+
+### Fichiers générés et configuration du dépôt
+
+- `node_modules/` est créé par l’installation npm; `dist/` reçoit les paquets produits par `electron-builder`.
+- `.venv/` est l’environnement Python local préparé par les scripts de démarrage. Il n’est pas requis pour les opérations de consultation JSON, mais les services Python en dépendent.
+- `model/` est le répertoire local des données de bureau et du cache; `.gitignore` l’exclut, comme `node_modules/`, `dist/` et les dossiers de test temporaires.
+- `package.json` décrit les scripts et dépendances Node/Electron, le point d’entrée, ainsi que les cibles d’installation Windows, macOS et Linux. `package-lock.json` fixe les versions résolues.
+- `start.bat` et `start.sh` préparent Python, Instaloader, Playwright et Chromium, installent les dépendances npm si nécessaire, puis démarrent Electron. `FAQ.md` décrit les problèmes de lancement courants.
+- `public/desktop.png` et `public/web.png` sont les captures du README; `license.md` contient la licence déclarée par le projet; `TODO.md` rassemble les notes de développement.
+
+Le dossier `model/` (au singulier) contient les données générées par l’application et n’est pas à confondre avec `models/` (au pluriel), qui contient le code source. Dans la version actuelle, les données importées de bureau et les téléchargements sont enregistrés sous `model/`; le cache des profils publics se trouve dans `model/users/`. Ces données sont locales et ignorées par Git.
 
 ## Stockage et confidentialité
 
