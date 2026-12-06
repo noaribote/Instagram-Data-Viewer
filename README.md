@@ -295,7 +295,7 @@ Le temps de compilation dépend de la machine et du système. Consultez la docum
 
 ## État du projet
 
-Le logiciel est en phase de test. Une version stable est disponible, mais des imprévus peuvent survenir. La première version officielle d’**Instagram Data Viewer** est annoncée pour le **1er décembre 2026**.
+Le logiciel est en phase de test. Une version stable est disponible, mais des imprévus peuvent survenir notamment sur les systèmes autres que Windows.
 
 Suivez les nouveautés sur Instagram : [@noaribote](https://www.instagram.com/noaribote).
 
