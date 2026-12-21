@@ -1,5 +1,6 @@
 const { ipcMain, dialog, shell } = require("electron");
 const path = require("path");
+const { pathToFileURL } = require("url");
 
 class ModelController {
   constructor(repository, copyService, getWindow) {
@@ -9,6 +10,9 @@ class ModelController {
   }
 
   register() {
+    ipcMain.handle("get-model-base-url", () =>
+      pathToFileURL(this.repository.rootPath + path.sep).href,
+    );
     ipcMain.handle("open-model-directory", async () => {
       await this.repository.ensureRoot();
       const error = await shell.openPath(this.repository.rootPath);

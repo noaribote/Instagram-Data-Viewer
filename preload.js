@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("electronAPI", {
+  getModelBaseUrl: () => ipcRenderer.invoke("get-model-base-url"),
   getDirectorySize: (directoryPath) =>
     ipcRenderer.invoke("get-directory-size", directoryPath),
   listModelJson: () => ipcRenderer.invoke("list-model-json"),

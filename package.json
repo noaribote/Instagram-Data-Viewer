@@ -3,16 +3,33 @@
   "version": "1.0.0",
   "description": "Visualisateur, interpréteur et comparateur de données Meta (Instagram).",
   "main": "main.js",
+  "homepage": "https://github.com/noaribote/Instagram-Data-Viewer",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "start": "electron .",
     "build": "electron-builder",
     "build:mac": "electron-builder --mac",
     "build:linux": "electron-builder --linux",
     "build:win": "electron-builder --win",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test tests/desktop.test.js"
   },
   "build": {
     "appId": "Instagram-data-viewer",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.js",
+      "assets/**/*",
+      "controllers/**/*",
+      "models/**/*",
+      "views/**/*",
+      "license.md"
+    ],
+    "extraResources": [
+      { "from": "services", "to": "services", "filter": ["*.py"] }
+    ],
     "win": {
       "target": [
         "nsis"
@@ -20,10 +37,16 @@
       "icon": "icon.ico"
     },
     "mac": {
+      "icon": "assets/images/logo.png",
       "target": ["dmg", "zip"]
     },
     "linux": {
+      "icon": "assets/images/logo.png",
+      "maintainer": "RIBOTE--MORAL Noa",
       "target": ["AppImage", "deb"]
+    },
+    "deb": {
+      "packageName": "instagram-data-viewer"
     },
     "nsis": {
       "oneClick": false,
@@ -39,7 +62,7 @@
   "license": "SEE LICENSE IN license.md",
   "type": "commonjs",
   "devDependencies": {
-    "electron": "42.5.1",
+    "electron": "42.8.0",
     "electron-builder": "^26.15.3",
     "electron-packager": "^14.2.1"
   }

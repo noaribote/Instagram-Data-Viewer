@@ -72,8 +72,8 @@ La disponibilité des données dépend d’Instagram et des services tiers utili
 
 ### Prérequis
 
-- Node.js avec npm.
-- Python **3.10 ou plus récent**.
+- Node.js **22.12.0 ou plus récent** avec npm.
+- Python **3.10 ou plus récent** pour les profils et les téléchargements. Le lanceur Windows en a également besoin.
 - Une connexion Internet lors du premier lancement pour installer les dépendances Python et, si nécessaire, Node.js ainsi que Chromium pour Playwright.
 
 ### Lancer l’application de bureau
@@ -88,11 +88,28 @@ La disponibilité des données dépend d’Instagram et des services tiers utili
 
    Si nécessaire, utilisez `chmod +x start.sh`, puis relancez la commande, ou lancez directement `bash start.sh`.
 
-Les scripts vérifient les prérequis, créent `.venv`, installent `instaloader` et `playwright`, installent Chromium pour Playwright, installent les dépendances npm avec `npm ci` si `node_modules` est absent, puis démarrent Electron. Ils utilisent Python 3.10 ou plus récent. La variable d’environnement `PYTHON` permet de préciser l’interpréteur Python.
+Les scripts préparent les dépendances npm, l’environnement Python `.venv`, Instaloader, Playwright et Chromium, puis démarrent Electron. Sous macOS et Linux, si la préparation de Python ou de Chromium échoue, `start.sh` affiche un avertissement et lance quand même la consultation des archives locales.
 
-Pour démarrer directement sans script, installez les dépendances npm avec `npm ci`, puis lancez `npm start`. Dans ce cas, les dépendances Python doivent être installées pour l’interpréteur utilisé par l’application; configurez `PYTHON` au besoin.
+Pour démarrer directement, lancez `npm ci` dans une copie fraîche du projet, puis `npm start`. Installez les dépendances sur chaque système. Les exécutables de `node_modules/` et de `.venv/` dépendent du système et de l’architecture. L’application cherche Python dans `PYTHON`, puis dans `.venv`, puis sur le système.
 
 Consultez [FAQ.md](FAQ.md) pour les problèmes d’installation. La conversion et l’aperçu HEIC nécessitent également `ffmpeg`, qui n’est pas installé par les scripts de démarrage.
+
+### Vérifier Instaloader sur macOS
+
+Si `instaloader.version` provoque l’erreur `AttributeError: module 'instaloader' has no attribute 'version'`, Python a bien importé Instaloader. Seule la lecture de cet attribut a échoué. Depuis la racine du projet, vérifiez l’import et affichez la version installée avec les métadonnées du paquet.
+
+```sh
+./.venv/bin/python -c "import instaloader; from importlib.metadata import version; print(version('instaloader'))"
+```
+
+Si un numéro de version s’affiche, lancez `./start.sh`. Si vous obtenez `ModuleNotFoundError: No module named 'instaloader'`, installez les dépendances dans le même environnement, puis relancez l’application.
+
+```sh
+./.venv/bin/python -m pip install instaloader playwright
+./start.sh
+```
+
+Ces commandes concernent le lancement depuis les sources. La version installée `.app` utilise son propre dossier de données et ne charge pas automatiquement la `.venv` du projet.
 
 ## Application web locale
 
@@ -233,7 +250,7 @@ Les ressources sont séparées par usage : `assets/images/` contient le logo et 
 
 Le dépôt ignore `config.json` et les JSON situés sous `users/` dans la liste des données d’archive. Il met certains résultats en cache en mémoire afin de ne pas refaire les mêmes calculs tant que les fichiers n’ont pas changé.
 
-`models/CopyService.js` parcourt récursivement les sources choisies, conserve leur structure de dossiers sous le répertoire cible, vérifie les collisions et attend le choix de remplacement de l’utilisateur. Il émet les états de scan, copie, fin, erreur ou annulation. En cas d’annulation, il retire les fichiers copiés par l’opération et les dossiers créés qui sont devenus vides. Les fichiers HEIC sont convertis en PNG avec `models/ImageConversion.js`, qui invoque `ffmpeg`. `models/PythonRuntime.js` choisit l’exécutable Python selon la variable `PYTHON` ou la plateforme.
+`models/CopyService.js` parcourt récursivement les sources choisies, conserve leur structure de dossiers sous le répertoire cible, vérifie les collisions et attend le choix de remplacement de l’utilisateur. Il émet les états de scan, copie, fin, erreur ou annulation. En cas d’annulation, il retire les fichiers copiés par l’opération et les dossiers créés qui sont devenus vides. Les fichiers HEIC sont convertis en PNG avec `models/ImageConversion.js`, qui invoque `ffmpeg`. `models/PythonRuntime.js` choisit l’interpréteur et transmet aux scripts le dossier de données de l’application.
 
 #### Services externes
 
@@ -253,12 +270,14 @@ Les pages web dédiées des statistiques, contacts, messages et profils sont cha
 
 - `node_modules/` est créé par l’installation npm; `dist/` reçoit les paquets produits par `electron-builder`.
 - `.venv/` est l’environnement Python local préparé par les scripts de démarrage. Il n’est pas requis pour les opérations de consultation JSON, mais les services Python en dépendent.
-- `model/` est le répertoire local des données de bureau et du cache; `.gitignore` l’exclut, comme `node_modules/`, `dist/` et les dossiers de test temporaires.
+- `model/` contient les données de bureau et le cache. Gardez ce dossier privé.
 - `package.json` décrit les scripts et dépendances Node/Electron, le point d’entrée, ainsi que les cibles d’installation Windows, macOS et Linux. `package-lock.json` fixe les versions résolues.
 - `start.bat` et `start.sh` préparent Python, Instaloader, Playwright et Chromium, installent les dépendances npm si nécessaire, puis démarrent Electron. `FAQ.md` décrit les problèmes de lancement courants.
 - `public/desktop.png` et `public/web.png` sont les captures du README; `license.md` contient la licence déclarée par le projet; `TODO.md` rassemble les notes de développement.
 
-Le dossier `model/` (au singulier) contient les données générées par l’application et n’est pas à confondre avec `models/` (au pluriel), qui contient le code source. Dans la version actuelle, les données importées de bureau et les téléchargements sont enregistrés sous `model/`; le cache des profils publics se trouve dans `model/users/`. Ces données sont locales et ignorées par Git.
+En mode développement, `model/` est à la racine du projet. Dans l’application installée, il est dans le dossier `userData` d’Electron, propre à chaque utilisateur. Le bouton dossier de la fenêtre ouvre l’emplacement actif. Les deux emplacements sont indépendants. Le cache des profils se trouve dans `model/users/`.
+
+La compilation inclut le code de `models/` et place les scripts Python dans `resources/services/`, à l’extérieur de l’archive `app.asar`. Elle exclut les données de `model/` et l’environnement `.venv/`. Pour utiliser les profils dans la version installée, rendez Python et ses dépendances accessibles via `PYTHON`, une `.venv` dans `userData` ou le système.
 
 ## Stockage et confidentialité
 
@@ -266,7 +285,15 @@ Les archives importées dans l’application de bureau sont copiées dans le dos
 
 Dans l’application web, les archives et leur index restent dans IndexedDB du navigateur pour l’adresse utilisée. Le serveur local ne reçoit pas ces archives. Les recherches et statistiques sur les archives importées se font dans le navigateur.
 
-La recherche de profils publics et le service StoriesIG nécessitent toutefois un accès Internet : ils contactent Instagram ou le service tiers concerné. Les informations récupérées et les médias téléchargés sont conservés dans le dossier local du projet. L’affirmation « aucune donnée ne quitte l’appareil » ne s’applique donc pas à ces fonctions en ligne.
+La recherche de profils publics et le service StoriesIG contactent Instagram ou le service tiers concerné via Internet. Les informations récupérées et les médias téléchargés sont conservés dans le dossier de données actif.
+
+## Tester l’application de bureau
+
+Sur Windows, macOS ou Linux avec une session graphique, lancez `npm test` après l’installation des dépendances npm. Sous Linux sans écran, utilisez `xvfb-run -a npm test` avec Xvfb installé.
+
+Le test natif ouvre une fenêtre Electron sur le système courant, importe un JSON et une image, effectue une recherche et vérifie l’affichage du média. Il utilise un profil temporaire et des données fictives. Des tests séparés simulent les trois plateformes pour vérifier les chemins, l’icône et la fermeture. Le test du cache Python utilise une réponse fictive et signale son omission si Python 3.10+ est indisponible.
+
+Le fichier `.github/workflows/desktop.yml` prépare ces mêmes tests sur Windows, Linux et macOS. Son déclenchement est manuel.
 
 ## Compilation
 

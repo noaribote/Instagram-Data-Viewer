@@ -1,7 +1,7 @@
-node_modules/
 model/
 test/
 test_2/
 dist/
 TODO.md
 test.bat
+node_modules

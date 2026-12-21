@@ -465,7 +465,7 @@
           reels: "Reel",
         };
         card.append(node("small", "", mediaLabels[file.category] || file.category));
-        const source = `../../model/${file.path.split("/").map(encodeURIComponent).join("/")}`;
+        const source = file.url;
         if (/\.(mp4|webm|mov|m4v)$/i.test(file.name)) {
           const player = node("video", "profile-downloaded-preview"); player.src = source; player.controls = true; player.preload = "metadata"; card.append(player);
         } else if (/\.(jpe?g|png|gif|webp|avif|bmp|tiff?|heic|heif)$/i.test(file.name)) {

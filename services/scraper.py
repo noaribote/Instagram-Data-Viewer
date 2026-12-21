@@ -7,7 +7,8 @@ import instaloader
 
 
 PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-USERS_DIR = os.path.join(PROJECT_DIR, "model", "users")
+MODEL_DIR = os.environ.get("IDV_MODEL_DIR") or os.path.join(PROJECT_DIR, "model")
+USERS_DIR = os.path.join(MODEL_DIR, "users")
 
 
 def validate_username(username):

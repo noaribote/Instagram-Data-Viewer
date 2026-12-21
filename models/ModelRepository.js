@@ -1,11 +1,13 @@
 const fs = require("fs");
 const path = require("path");
+const { pathToFileURL } = require("url");
 const { convertHeicToPng, isHeic, pngPath } = require("./ImageConversion");
-const { getPythonCommand } = require("./PythonRuntime");
+const { runPython } = require("./PythonRuntime");
 
 class ModelRepository {
-  constructor(rootPath) {
+  constructor(rootPath, servicesDir = path.resolve(__dirname, "..", "services")) {
     this.rootPath = path.resolve(rootPath);
+    this.servicesDir = path.resolve(servicesDir);
     this.messageLabelCache = new Map();
     this.dashboardStatsCache = null;
     this.mediaPreviewCache = new Map();
@@ -197,12 +199,8 @@ class ModelRepository {
         if (error.code !== "ENOENT") throw error;
       }
     }
-    const { spawn } = require("child_process");
     await new Promise((resolve, reject) => {
-      const child = spawn(getPythonCommand(), ["services/scraper.py", clean], {
-        cwd: path.resolve(__dirname, ".."),
-        windowsHide: true,
-      });
+      const child = runPython(this.servicesDir, this.rootPath, "scraper.py", [clean]);
       let stderr = "";
       let stdout = "";
       child.stderr.on("data", (chunk) => {
@@ -329,7 +327,12 @@ class ModelRepository {
         else if (
           entry.isFile() &&
           /\.(?:jpe?g|png|gif|webp|avif|bmp|tiff?|heic|heif|mp4|mov|webm|m4v|3gp|mkv)$/i.test(entry.name)
-        ) results.push({ path: path.relative(this.rootPath, fullPath).replace(/\\/g, "/"), name: entry.name, category: path.basename(folder) });
+        ) results.push({
+          path: path.relative(this.rootPath, fullPath).replace(/\\/g, "/"),
+          url: pathToFileURL(fullPath).href,
+          name: entry.name,
+          category: path.basename(folder),
+        });
       }
     };
     await walk(root);
@@ -340,15 +343,11 @@ class ModelRepository {
   downloadUserMedia(username, onProgress) {
     const clean = String(username || "").trim().replace(/^@/, "");
     if (!/^[\w.]{1,30}$/.test(clean)) throw new Error("Nom d’utilisateur invalide.");
-    const { spawn } = require("child_process");
     const output = path.join(this.rootPath, "users", "media");
-    const script = path.resolve(__dirname, "..", "services", "save--storiesig.py");
     return new Promise((resolve, reject) => {
-      const child = spawn(getPythonCommand(), [script, clean, "--output", output], {
-        cwd: path.resolve(__dirname, ".."),
-        windowsHide: true,
-        env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" },
-      });
+      const child = runPython(this.servicesDir, this.rootPath, "save--storiesig.py", [
+        clean, "--output", output,
+      ]);
       let buffer = "";
       let stderr = "";
       const outputLines = [];
