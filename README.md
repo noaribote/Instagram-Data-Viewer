@@ -4,7 +4,7 @@
 
 **Application locale pour importer, parcourir et analyser des archives de données Instagram, avec une application de bureau et une interface web.**
 
-![Statut](https://img.shields.io/badge/statut-en%20test-orange)
+![Statut](https://img.shields.io/badge/statut-fonctionnel-green)
 ![Plateformes](https://img.shields.io/badge/plateformes-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
 [Instagram du développeur](https://www.instagram.com/noaribote) · [FAQ de démarrage](FAQ.md)
