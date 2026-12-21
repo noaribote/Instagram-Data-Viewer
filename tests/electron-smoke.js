@@ -40,6 +40,55 @@ async function verify(win) {
   await waitFor(() => frame.executeJavaScript(
     'document.body.textContent.includes("TestLocal") && document.querySelector("img.media-thumbnail")?.naturalWidth > 0',
   ), "la photo dans le JSON");
+  await verifyMessageTable(evaluate, frame);
+}
+
+async function verifyMessageTable(evaluate, frame) {
+  const group = "utilisateurinstagram".repeat(3) + "and4others";
+  const message = {
+    sender_name: "Utilisateur Instagram",
+    timestamp_ms: 1700000000000,
+    content: "Bonjour",
+    share: { link: "https://example.org/", share_text: "Un partage" },
+    is_geoblocked_for_viewer: false,
+  };
+  const conversation = {
+    type: "instagram-json",
+    messageGroup: true,
+    path: `instagram_demo/your_instagram_activity/messages/message_requests/${group}_123456789012345/message_1.json`,
+    label: `Messages avec ${group}`,
+    data: {
+      title: "Utilisateur Instagram, ".repeat(2) + "Utilisateur Instagram and 4 others",
+      is_still_participant: true,
+      thread_path: `message_requests/${group}_123456789012345`,
+      is_pending: true,
+      participants: [{ name: "Utilisateur Instagram" }],
+      messages: [message, { ...message, content: "Bonsoir" }],
+      magic_words: [],
+      joinable_mode: {},
+    },
+  };
+  await evaluate(`document.querySelector("#json-view").contentWindow.postMessage(${JSON.stringify(conversation)}, "*")`);
+  const run = (code) => frame.executeJavaScript(code);
+  await waitFor(() => run('!!document.querySelector(".table-tabs")'), "les onglets de la conversation");
+  await run('[...document.querySelectorAll(".table-tabs button")].find(tab => tab.textContent === "Messages").click()');
+
+  // Dimensions de la zone de données, une fois la barre latérale déduite.
+  for (const [width, height] of [[1090, 748], [750, 660]]) {
+    await evaluate(`document.querySelector("#json-view").style.cssText = "width: ${width}px; height: ${height}px"`);
+    await waitFor(() => run(`innerWidth === ${width} && innerHeight === ${height}`), "le redimensionnement");
+    // Une ligne peut exister dans le DOM tout en étant masquée par les en-têtes fixes.
+    const visible = await run(`Array.from(
+      document.querySelectorAll(".table-section:not([hidden]) tbody tr"),
+      row => {
+        const cell = row.cells[2];
+        const { left, top, bottom } = cell.getBoundingClientRect();
+        const visibleAt = y => cell.contains(document.elementFromPoint(left + 5, y));
+        return visibleAt(top + 2) && visibleAt(bottom - 2) ? cell.textContent : null;
+      }
+    )`);
+    assert.deepEqual(visible, ["Bonjour", "Bonsoir"], `Messages coupés en ${width} × ${height}`);
+  }
 }
 
 function fail(error) {

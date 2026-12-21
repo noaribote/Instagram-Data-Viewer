@@ -113,7 +113,7 @@ class Profile:
   assert.ok(!fs.existsSync(path.join(dir, "resources", "model")));
 });
 
-test(`Electron sur ${process.platform} – accueil, import, recherche et affichage d’un média`, (t) => {
+test(`Electron sur ${process.platform} – accueil, import, recherche, média et tableau des messages`, (t) => {
   // Copier les sources permet de lancer le vrai main.js sans ouvrir le model du projet.
   const dir = sandbox(t);
   for (const file of ["main.js", "preload.js", "renderer.js", "controllers", "models", "assets", "views"]) {

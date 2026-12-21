@@ -9,6 +9,10 @@
   --blue: #4a5df9;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 html,
 body {
   width: 100%;
@@ -17,17 +21,23 @@ body {
 }
 
 body {
-  height: 100vh;
+  margin: 0;
+  /* Laisser les actions fixes Épingler et Supprimer sous la zone défilante. */
+  padding-bottom: 72px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px Arial, Helvetica, sans-serif;
 }
 
 main {
   height: 100%;
-  max-width: none;
+  max-width: 1500px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  margin: 0;
-  padding: 24px clamp(16px, 3vw, 44px);
+  gap: clamp(12px, 2vh, 20px);
+  overflow: auto;
+  margin: 0 auto;
+  padding: clamp(16px, 3vh, 32px) clamp(18px, 4vw, 56px) 0;
 }
 
 .message-back-button {
@@ -57,22 +67,15 @@ main {
   background: #222a33;
 }
 
-header {
+main > header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  text-align: left;
+  flex: none;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
 }
-.table-scroll {
-  overflow: visible;
-  border: 0;
-  background: transparent;
-}
-.table-scroll table {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
+
 .details-open {
   padding: 5px 10px;
   border: 1px solid #394453;
@@ -115,25 +118,11 @@ header {
   color: #ffb7a9;
 }
 
-header {
-  flex: none;
-  margin: 0 0 12px;
-  padding-bottom: 12px;
-}
-
-.summary-fields {
-  max-height: 100px;
-  flex: none;
-  overflow: auto;
-  margin-bottom: 12px;
-}
-
 .table-tabs {
   display: flex;
   flex: none;
   gap: 8px;
   overflow-x: auto;
-  margin-bottom: 12px;
 }
 
 .table-tabs button {
@@ -154,10 +143,9 @@ header {
 
 .table-section {
   display: flex;
-  min-height: 0;
-  flex: 1;
+  min-width: 0;
+  flex: 1 0 auto;
   flex-direction: column;
-  margin: 0 0 8px;
 }
 
 .table-section[hidden] {
@@ -168,17 +156,6 @@ header {
 .table-controls,
 .pagination {
   flex: none;
-}
-
-.table-scroll {
-  min-height: 0;
-  max-height: calc(100vh - 300px);
-  flex: 1;
-  overflow: auto;
-}
-
-.table-scroll table {
-  min-width: 100%;
 }
 
 .table-scroll a,
@@ -206,34 +183,9 @@ details a:hover {
   margin: auto;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font:
-    14px/1.45 "Segoe UI",
-    Arial,
-    sans-serif;
-}
-
-main {
-  max-width: 1500px;
-  margin: auto;
-  padding: 32px clamp(18px, 4vw, 56px) 60px;
-}
-
-header {
-  margin-bottom: 26px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
-
 .eyebrow {
   display: block;
+  padding-right: 40px;
   color: var(--accent);
   font-size: 11px;
   font-weight: 700;
@@ -244,14 +196,9 @@ header {
 
 h1 {
   margin: 8px 0 0;
-  font-size: clamp(25px, 3vw, 38px);
+  font-size: clamp(22px, min(3vw, 3.5vh), 38px);
   line-height: 1.15;
   overflow-wrap: anywhere;
-}
-
-.table-section {
-  min-width: 0;
-  margin: 24px 0 36px;
 }
 
 .section-heading {
@@ -304,6 +251,9 @@ h1 {
 
 .table-scroll {
   width: 100%;
+  /* Préserver de la place pour les lignes sous les en-têtes fixes. */
+  height: clamp(160px, 24vh, 240px);
+  flex: 1 0 auto;
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -334,6 +284,7 @@ th {
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  overflow-wrap: break-word;
 }
 
 td {
@@ -398,15 +349,18 @@ details dd {
 
 .summary-fields {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
+  max-height: 150px;
+  overflow: auto;
   gap: 10px;
-  margin: 0 0 24px;
 }
 
 .summary-item {
   display: grid;
   gap: 3px;
   min-width: 120px;
+  max-width: 75%;
   padding: 10px 13px;
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -418,9 +372,32 @@ details dd {
   overflow-wrap: anywhere;
 }
 
+@media (max-height: 720px) {
+  main {
+    gap: 8px;
+    padding-top: 16px;
+  }
+
+  .summary-item {
+    padding: 6px 10px;
+  }
+
+  .section-heading,
+  .table-controls {
+    margin-bottom: 6px;
+  }
+}
+
+@media (max-width: 900px) {
+  th,
+  td {
+    padding: 9px 10px;
+  }
+}
+
 @media (max-width: 700px) {
   main {
-    padding: 22px 12px 40px;
+    padding-inline: 12px;
   }
 
   .table-controls {
@@ -435,6 +412,5 @@ details dd {
   th,
   td {
     min-width: 120px;
-    padding: 9px 10px;
   }
 }
