@@ -94,6 +94,23 @@ Pour démarrer directement, lancez `npm ci` dans une copie fraîche du projet, p
 
 Consultez [FAQ.md](FAQ.md) pour les problèmes d’installation. La conversion et l’aperçu HEIC nécessitent également `ffmpeg`, qui n’est pas installé par les scripts de démarrage.
 
+### Vérifier Instaloader sur macOS
+
+Si `instaloader.version` provoque l’erreur `AttributeError: module 'instaloader' has no attribute 'version'`, Python a bien importé Instaloader. Seule la lecture de cet attribut a échoué. Depuis la racine du projet, vérifiez l’import et affichez la version installée avec les métadonnées du paquet.
+
+```sh
+./.venv/bin/python -c "import instaloader; from importlib.metadata import version; print(version('instaloader'))"
+```
+
+Si un numéro de version s’affiche, lancez `./start.sh`. Si vous obtenez `ModuleNotFoundError: No module named 'instaloader'`, installez les dépendances dans le même environnement, puis relancez l’application.
+
+```sh
+./.venv/bin/python -m pip install instaloader playwright
+./start.sh
+```
+
+Ces commandes concernent le lancement depuis les sources. La version installée `.app` utilise son propre dossier de données et ne charge pas automatiquement la `.venv` du projet.
+
 ## Application web locale
 
 L’interface web est une application distincte de la fenêtre Electron, située dans `.web/`. Elle est servie par un serveur Node.js sans framework externe et s’utilise dans un navigateur sur le même ordinateur.
