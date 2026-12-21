@@ -10,7 +10,9 @@ class AppController {
   }
 
   createWindow() {
+    const icon = path.join(__dirname, "..", "assets", "images", "logo.png");
     this.mainWindow = new BrowserWindow({
+      icon,
       width: 1420,
       height: 880,
       minWidth: 1100,
@@ -25,10 +27,8 @@ class AppController {
         nodeIntegration: false,
       },
     });
-    Menu.setApplicationMenu(null);
-    this.mainWindow.setIcon(
-      path.join(__dirname, "..", "assets/images/logo.png"),
-    );
+    if (process.platform === "darwin") app.dock?.setIcon(icon);
+    else Menu.setApplicationMenu(null);
     this.mainWindow.webContents.setWindowOpenHandler(({ url }) => {
       try {
         const parsed = new URL(url);
@@ -58,7 +58,16 @@ class AppController {
   }
 
   start() {
-    const repository = new ModelRepository(path.join(__dirname, "..", "model"));
+    // Finder ne charge pas le PATH du terminal, notamment pour Homebrew.
+    if (app.isPackaged && process.platform === "darwin") {
+      process.env.PATH = `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || "/usr/bin:/bin"}`;
+    }
+    // L'archive app.asar est en lecture seule et Python ne peut pas l'ouvrir.
+    const project = path.resolve(__dirname, "..");
+    const repository = new ModelRepository(
+      path.join(app.isPackaged ? app.getPath("userData") : project, "model"),
+      path.join(app.isPackaged ? process.resourcesPath : project, "services"),
+    );
     const copyService = new CopyService(repository.rootPath);
     new ModelController(
       repository,

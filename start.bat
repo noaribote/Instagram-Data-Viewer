@@ -1,11 +1,13 @@
 @echo off
+setlocal
 cd /d "%~dp0"
+set "ELECTRON_RUN_AS_NODE="
 
 where node >nul 2>nul || (echo Node.js est introuvable. Installez Node.js et relancez ce script.& pause & exit /b 1)
 where npm >nul 2>nul || (echo npm est introuvable. Reinstallez Node.js avec npm inclus.& pause & exit /b 1)
 
 set "PYTHON_CMD="
-if defined PYTHON set "PYTHON_CMD=%PYTHON%"
+if defined PYTHON set PYTHON_CMD="%PYTHON%"
 if not defined PYTHON_CMD where py >nul 2>nul && set "PYTHON_CMD=py -3"
 if not defined PYTHON_CMD where python >nul 2>nul && set "PYTHON_CMD=python"
 if not defined PYTHON_CMD (echo Python 3.10 ou plus recent est introuvable.& pause & exit /b 1)

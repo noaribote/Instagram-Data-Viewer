@@ -15,7 +15,7 @@ Vous pouvez aussi le lancer sans modifier ses permissions avec `bash start.sh`.
 
 ## « Node.js est introuvable » ou « npm est introuvable »
 
-Installez une version LTS récente de Node.js depuis [nodejs.org](https://nodejs.org/), puis fermez et rouvrez le terminal. Vérifiez avec :
+Installez Node.js 22.12.0 ou plus récent depuis [nodejs.org](https://nodejs.org/), puis fermez et rouvrez le terminal. Vérifiez les deux versions.
 
 ```sh
 node --version
@@ -60,11 +60,11 @@ Vérifiez que votre session graphique est ouverte (X11 ou Wayland) et que les bi
 
 ## `npm ci` échoue ou les dépendances semblent endommagées
 
-Relancez `./start.sh` après avoir vérifié la connexion. Si le dossier `node_modules` est incomplet et que le problème persiste, supprimez ce dossier puis relancez le script ; npm le recréera depuis `package-lock.json`.
+Vérifiez votre connexion et la version de Node.js. Si le projet vient d’un autre système, utilisez une copie des sources sans `node_modules/` ni `.venv/` et lancez `bash start.sh`. Le script installe les dépendances adaptées à cette machine. Évitez de partager le même dossier de dépendances entre systèmes.
 
 ## L'application s'ouvre puis une fonctionnalité Python échoue
 
-Lancez l'application avec `./start.sh` pour que les fonctionnalités utilisent le Python de `.venv`. Si vous la démarrez directement avec `npm start`, les modules `instaloader` et `playwright` doivent être installés dans le Python système ou configurez `PYTHON` vers l'interpréteur qui les contient.
+Sous Linux et macOS, `start.sh` permet de consulter les archives même si la préparation de Python ou de Chromium échoue. Consultez l’avertissement du terminal. Avec `npm start`, l’application utilise en priorité `PYTHON`, puis la version de `.venv` si elle existe, puis `python3`. Vérifiez que l’interpréteur choisi contient les modules `instaloader` et `playwright`.
 
 ## Les aperçus HEIC ne s'affichent pas
 

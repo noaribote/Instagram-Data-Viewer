@@ -479,6 +479,7 @@ class ModelView {
     this.pendingSelection = {
       type: "instagram-json",
       path: selection.path,
+      modelBaseUrl: selection.modelBaseUrl,
       label: selection.label,
       data: selection.data,
       searchQuery: selection.searchQuery,

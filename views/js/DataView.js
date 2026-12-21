@@ -2,6 +2,7 @@
   const app = document.getElementById("app");
   const PAGE_SIZE = 100;
   let activeSearchQuery = "";
+  let modelBaseUrl;
   let mediaPreviewRequestId = 0;
   const pendingMediaPreviews = new Map();
   const pendingImageDownloads = new Map();
@@ -525,8 +526,8 @@
 
     return {
       url: new URL(
-        `../model/${segments.map(encodeURIComponent).join("/")}`,
-        document.baseURI,
+        segments.map(encodeURIComponent).join("/"),
+        modelBaseUrl,
       ).href,
       relativePath,
       type,
@@ -1058,6 +1059,7 @@
     if (event.source !== window.parent || event.data?.type !== "instagram-json")
       return;
     activeMessageGroup = event.data.messageGroup === true;
+    modelBaseUrl = event.data.modelBaseUrl;
     activeSearchQuery = repairText(event.data.searchQuery || "");
     renderDocument(event.data.path, event.data.data, event.data.label);
   });

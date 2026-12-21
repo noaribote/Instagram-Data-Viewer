@@ -111,9 +111,10 @@ class ModelViewController {
 
     try {
       const paths = file.paths || [file.path];
-      const documents = await Promise.all(
-        paths.map((path) => this.api.readModelJson(path)),
-      );
+      const [modelBaseUrl, ...documents] = await Promise.all([
+        this.api.getModelBaseUrl(),
+        ...paths.map((path) => this.api.readModelJson(path)),
+      ]);
       let data = documents[0];
 
       if (file.messageGroup || file.forceMessageGroup) {
@@ -172,6 +173,7 @@ class ModelViewController {
         new CustomEvent("model-json-selected", {
           detail: {
             path: file.path,
+            modelBaseUrl,
             label: file.label,
             data,
             searchQuery,

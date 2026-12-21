@@ -6,41 +6,46 @@ cd "$PROJECT_DIR"
 
 fail() {
   printf '\nErreur : %s\n' "$1" >&2
-  printf 'Consultez start_faq.md pour les solutions courantes.\n' >&2
+  printf 'Consultez FAQ.md pour les solutions courantes.\n' >&2
   exit 1
 }
 
 command -v node >/dev/null 2>&1 || fail "Node.js est introuvable. Installez une version LTS récente puis relancez le script."
 command -v npm >/dev/null 2>&1 || fail "npm est introuvable. Réinstallez Node.js avec npm inclus."
 
-if [[ -n "${PYTHON:-}" ]]; then
-  PYTHON_CMD="$PYTHON"
-elif command -v python3 >/dev/null 2>&1; then
-  PYTHON_CMD="python3"
-elif command -v python >/dev/null 2>&1; then
-  PYTHON_CMD="python"
-else
-  fail "Python 3 est introuvable. Installez Python 3.10 ou plus récent."
-fi
-
-"$PYTHON_CMD" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' \
-  || fail "Python 3.10 ou plus récent est requis."
-
-if [[ ! -x "$PROJECT_DIR/.venv/bin/python" ]]; then
-  "$PYTHON_CMD" -m venv "$PROJECT_DIR/.venv" \
-    || fail "Impossible de créer l'environnement Python. Voir start_faq.md."
-fi
-
-export PYTHON="$PROJECT_DIR/.venv/bin/python"
-"$PYTHON" -m pip install --upgrade pip \
-  || fail "Échec de la mise à jour de pip. Vérifiez votre connexion et les droits d'accès."
-"$PYTHON" -m pip install instaloader playwright \
-  || fail "Installation des dépendances Python impossible. Voir start_faq.md."
-"$PYTHON" -m playwright install chromium \
-  || fail "Installation de Chromium Playwright impossible. Voir start_faq.md."
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major > 22 || (major === 22 && minor >= 12) ? 0 : 1)' \
+  || fail "Electron nécessite Node.js 22.12.0 ou plus récent."
 
 if [[ ! -d "$PROJECT_DIR/node_modules" ]]; then
-  npm ci || fail "Installation des dépendances Node.js impossible. Voir start_faq.md."
+  npm ci || fail "Installation des dépendances Node.js impossible."
+fi
+[[ -x node_modules/.bin/electron ]] || fail "Installation locale d’Electron absente ou non exécutable. Lancez npm ci sur ce système."
+if [[ -f node_modules/electron/path.txt ]]; then
+  case "$(uname -s):$(<node_modules/electron/path.txt)" in
+    Linux:electron|Darwin:Electron.app/Contents/MacOS/Electron) ;;
+    *) fail "Electron a été installé pour un autre système. Lancez npm ci sur ce système." ;;
+  esac
 fi
 
-npm start
+prepare_python() {
+  local python_cmd="${PYTHON:-python3}"
+  local venv_python="$PROJECT_DIR/.venv/bin/python"
+  if [[ ! -x "$venv_python" ]]; then
+    if [[ -z "${PYTHON:-}" ]] && ! command -v python3 >/dev/null 2>&1; then
+      python_cmd=python
+    fi
+    "$python_cmd" -c 'import sys; sys.exit(sys.version_info < (3, 10))' || return 1
+    "$python_cmd" -m venv "$PROJECT_DIR/.venv" || return 1
+  fi
+  export PYTHON="$venv_python"
+  if ! "$PYTHON" -c 'import instaloader, playwright.sync_api' 2>/dev/null; then
+    "$PYTHON" -m pip install instaloader playwright || return 1
+  fi
+  "$PYTHON" -m playwright install chromium
+}
+
+# La consultation des archives locales ne dépend ni de Python ni de Chromium.
+prepare_python || printf 'Services de profils indisponibles ou incomplets. Vérifiez Python 3.10+, venv et Playwright dans FAQ.md.\n' >&2
+
+unset ELECTRON_RUN_AS_NODE
+exec npm start
