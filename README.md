@@ -9,17 +9,15 @@
 
 [Instagram du développeur](https://www.instagram.com/noaribote) · [FAQ de démarrage](FAQ.md)
 
-![Capture version bureau](public/desktop.png)
-
 ### Aperçu de la version bureau
 
-![Capture version web](public/web.png)
+![Capture version bureau](public/desktop.png)
 
 ### Aperçu de la version web
 
-</div>
+![Capture version web](public/web.png)
 
----
+</div>
 
 ## Sommaire
 
