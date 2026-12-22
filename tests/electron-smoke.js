@@ -73,11 +73,9 @@ async function verifyMessageTable(evaluate, frame) {
   await waitFor(() => run('!!document.querySelector(".table-tabs")'), "les onglets de la conversation");
   await run('[...document.querySelectorAll(".table-tabs button")].find(tab => tab.textContent === "Messages").click()');
 
-  // Dimensions de la zone de données, une fois la barre latérale déduite.
   for (const [width, height] of [[1090, 748], [750, 660]]) {
     await evaluate(`document.querySelector("#json-view").style.cssText = "width: ${width}px; height: ${height}px"`);
     await waitFor(() => run(`innerWidth === ${width} && innerHeight === ${height}`), "le redimensionnement");
-    // Une ligne peut exister dans le DOM tout en étant masquée par les en-têtes fixes.
     const visible = await run(`Array.from(
       document.querySelectorAll(".table-section:not([hidden]) tbody tr"),
       row => {
@@ -102,7 +100,6 @@ process.on("unhandledRejection", fail);
 setTimeout(() => fail(new Error("Electron ne répond pas")), 90000);
 app.whenReady().then(() => {
   console.log("Electron prêt");
-  // Aucun accès à Instagram ni aux feuilles de style distantes pendant le test.
   session.defaultSession.webRequest.onBeforeRequest(
     { urls: ["http://*/*", "https://*/*"] },
     (_details, callback) => callback({ cancel: true }),

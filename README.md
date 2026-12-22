@@ -9,7 +9,7 @@
 
 [Instagram du développeur](https://www.instagram.com/noaribote) · [FAQ de démarrage](FAQ.md)
 
-![Capture version bureau](public/desktop.png) 
+![Capture version bureau](public/desktop.png)
 
 ### Aperçu de la version bureau
 
@@ -30,11 +30,12 @@
 - [Application web locale](#application-web-locale)
 - [Structure du projet](#structure-du-projet)
 - [Stockage et confidentialité](#stockage-et-confidentialité)
+- [Tester l’application de bureau](#tester-lapplication-de-bureau)
 - [Compilation](#compilation)
 - [État du projet](#état-du-projet)
 - [Usage de l’intelligence artificielle](#usage-de-lintelligence-artificielle)
 - [Auteur et licence](#auteur-et-licence)
-- [Mention](#avertissement-relatif-a-lusage-de-lia)
+- [Mention](#avertissement-relatif-à-lusage-de-lia)
 
 ## Pourquoi ce projet ?
 
@@ -74,7 +75,7 @@ La disponibilité des données dépend d’Instagram et des services tiers utili
 
 - Node.js **22.12.0 ou plus récent** avec npm.
 - Python **3.10 ou plus récent** pour les profils et les téléchargements. Le lanceur Windows en a également besoin.
-- Une connexion Internet lors du premier lancement pour installer les dépendances Python et, si nécessaire, Node.js ainsi que Chromium pour Playwright.
+- Une connexion Internet pour télécharger les dépendances npm et Python ainsi que Chromium pour Playwright. Installez Node.js et npm avant de lancer les scripts.
 
 ### Lancer l’application de bureau
 
@@ -133,7 +134,7 @@ Après l’import, l’interface permet de rechercher dans les données, consult
 
 ### Profils publics dans la version web
 
-La section **Autres utilisateurs** appelle l’API fournie par `.web/server.js`. Le serveur utilise les scripts et modules Python du projet principal pour récupérer des informations accessibles sur un profil, puis conserve le cache dans `model/users/`. Le cache des profils est partagé avec l’application de bureau lorsque les deux versions utilisent le même dossier de projet. Python et `instaloader` doivent donc être disponibles; le serveur choisit `.venv` s’il existe, ou l’interpréteur indiqué par `PYTHON`.
+La section **Autres utilisateurs** appelle l’API fournie par `.web/server.js`. Le serveur utilise les scripts et modules Python du projet principal pour récupérer des informations accessibles sur un profil, puis conserve le cache dans `model/users/`. Le cache des profils est partagé avec l’application de bureau lorsque les deux versions utilisent le même dossier de projet. Pour récupérer ou actualiser un profil, installez `instaloader` dans l’environnement Python utilisé par le serveur. Celui-ci cherche d’abord l’interpréteur indiqué par `PYTHON`, puis celui de `.venv`, puis `python` sous Windows ou `python3` sous macOS et Linux.
 
 Le serveur écoute uniquement sur l’interface locale `127.0.0.1`. Cette API concerne les profils publics; elle ne reçoit pas les archives importées dans IndexedDB.
 
@@ -164,7 +165,7 @@ Le dépôt contient deux interfaces distinctes : l’application de bureau Elect
 │   ├── CopyService.js                # Copie des fichiers importés avec progression/annulation
 │   ├── ImageConversion.js            # Conversion et aperçu de certains formats d’image
 │   ├── PythonRuntime.js              # Sélection de l’interpréteur Python
-│   └── listNoUsername.json           # Liste auxiliaire liée aux profils sans nom utilisateur
+│   └── listNoUsername.json           # Comptes ayant demandé à préserver leur anonymat
 ├── model/                            # Données locales créées à l’exécution (ignorées par Git)
 │   └── users/                        # Cache des profils publics récupérés
 ├── services/                         # Scripts Python appelés par l’application
@@ -193,7 +194,8 @@ Le dépôt contient deux interfaces distinctes : l’application de bureau Elect
 ├── start.bat                         # Préparation des dépendances et démarrage sous Windows
 ├── start.sh                          # Préparation des dépendances et démarrage sous macOS/Linux
 ├── FAQ.md                            # Aide au dépannage
-├── TODO.md                           # Notes et tâches de développement
+├── tests/                            # Tests de bureau et scénarios dans Electron
+├── .github/workflows/desktop.yml     # Tests manuels sur les trois systèmes via GitHub Actions
 ├── license.md                        # Texte de licence
 └── icon.ico                          # Icône utilisée pour l’application/son installateur
 ```
@@ -256,7 +258,7 @@ Le dépôt ignore `config.json` et les JSON situés sous `users/` dans la liste 
 
 - `services/scraper.py` est appelé pour récupérer les informations disponibles sur un profil; les résultats sont conservés par le dépôt dans le cache local.
 - `services/save--storiesig.py` automatise avec Playwright le parcours du service StoriesIG et le téléchargement des médias de profil. Playwright utilise Chromium, installé par les scripts de démarrage.
-- `models/listNoUsername.json` est une donnée auxiliaire lue par le contrôleur pour les fonctionnalités liées aux profils qui n’ont pas de nom d’utilisateur exploitable.
+- `models/listNoUsername.json` recense les comptes ayant demandé à préserver leur anonymat. L’API web bloque les recherches sur ces comptes.
 
 ### Détail de l’application web
 
@@ -264,7 +266,7 @@ Le dépôt ignore `config.json` et les JSON situés sous `users/` dans la liste 
 
 Dans le navigateur, `.web/index.html` charge l’application, `.web/controllers/AppController.js` orchestre les interactions, `.web/views/AppView.js` construit les éléments d’interface et `.web/models/LocalDataModel.js` gère les données locales. Ce modèle ouvre la base IndexedDB `instagram-data-viewer-web`, sépare les métadonnées des contenus, et gère la migration de la version précédente de la base avec un état de progression. Les archives web ne sont donc pas écrites dans le dossier `model/`.
 
-Les pages web dédiées des statistiques, contacts, messages et profils sont chargées dans leurs propres documents. `views/pages/page.js` échange avec la fenêtre par `postMessage` pour demander des actions à l’application parente; `.web/controllers/AppController.js` traite ces demandes. `.web/assets/css/web.css` et les feuilles de `source/` définissent la présentation web.
+Dans la version web, `AppView.js` affiche les statistiques, les contacts, les messages et les profils directement dans `.web/index.html`. Les fichiers `.web/assets/css/web.css` et `.web/assets/css/source/media.css` définissent la présentation.
 
 ### Fichiers générés et configuration du dépôt
 
@@ -273,7 +275,7 @@ Les pages web dédiées des statistiques, contacts, messages et profils sont cha
 - `model/` contient les données de bureau et le cache. Gardez ce dossier privé.
 - `package.json` décrit les scripts et dépendances Node/Electron, le point d’entrée, ainsi que les cibles d’installation Windows, macOS et Linux. `package-lock.json` fixe les versions résolues.
 - `start.bat` et `start.sh` préparent Python, Instaloader, Playwright et Chromium, installent les dépendances npm si nécessaire, puis démarrent Electron. `FAQ.md` décrit les problèmes de lancement courants.
-- `public/desktop.png` et `public/web.png` sont les captures du README; `license.md` contient la licence déclarée par le projet; `TODO.md` rassemble les notes de développement.
+- `public/desktop.png` et `public/web.png` sont les captures du README. Consultez `license.md` pour les conditions de licence.
 
 En mode développement, `model/` est à la racine du projet. Dans l’application installée, il est dans le dossier `userData` d’Electron, propre à chaque utilisateur. Le bouton dossier de la fenêtre ouvre l’emplacement actif. Les deux emplacements sont indépendants. Le cache des profils se trouve dans `model/users/`.
 
@@ -291,7 +293,7 @@ La recherche de profils publics et le service StoriesIG contactent Instagram ou 
 
 Sur Windows, macOS ou Linux avec une session graphique, lancez `npm test` après l’installation des dépendances npm. Sous Linux sans écran, utilisez `xvfb-run -a npm test` avec Xvfb installé.
 
-Le test natif ouvre une fenêtre Electron sur le système courant, importe un JSON et une image, effectue une recherche et vérifie l’affichage du média. Il utilise un profil temporaire et des données fictives. Des tests séparés simulent les trois plateformes pour vérifier les chemins, l’icône et la fermeture. Le test du cache Python utilise une réponse fictive et signale son omission si Python 3.10+ est indisponible.
+Le test natif ouvre une fenêtre Electron sur le système courant, importe un JSON et une image, effectue une recherche et vérifie l’affichage du média. Il vérifie aussi que les en-têtes du tableau ne masquent aucun des deux messages de la conversation de test lorsque la zone d’affichage mesure 1 090 × 748 ou 750 × 660 pixels. Il utilise un profil temporaire et des données fictives. Des tests séparés simulent les trois plateformes pour vérifier les chemins, l’icône et la fermeture. Le test du cache Python utilise une réponse fictive et signale son omission si Python 3.10+ est indisponible.
 
 Le fichier `.github/workflows/desktop.yml` prépare ces mêmes tests sur Windows, Linux et macOS. Son déclenchement est manuel.
 

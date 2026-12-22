@@ -16,7 +16,6 @@ function sandbox(t) {
   return dir;
 }
 
-// Les simulations du contrôleur complètent le lancement natif en fin de suite.
 for (const platform of ["win32", "linux", "darwin"]) {
   test(`Simulation ${platform} – chemins installés, icône et fermeture`, async () => {
     const paths = platform === "win32" ? path.win32 : path.posix;
@@ -93,7 +92,6 @@ test("le service Python écrit le cache dans le profil choisi, hors de l’appli
   const model = path.join(dir, "Profil partagé", "model");
   fs.mkdirSync(services, { recursive: true });
   fs.copyFileSync(path.join(__dirname, "../services/scraper.py"), path.join(services, "scraper.py"));
-  // Remplacer uniquement le client réseau pour exécuter le vrai script hors ligne.
   fs.writeFileSync(path.join(services, "instaloader.py"), `
 class Instaloader:
     def __init__(self, **options):
@@ -114,7 +112,6 @@ class Profile:
 });
 
 test(`Electron sur ${process.platform} – accueil, import, recherche, média et tableau des messages`, (t) => {
-  // Copier les sources permet de lancer le vrai main.js sans ouvrir le model du projet.
   const dir = sandbox(t);
   for (const file of ["main.js", "preload.js", "renderer.js", "controllers", "models", "assets", "views"]) {
     fs.cpSync(path.join(__dirname, "..", file), path.join(dir, file), { recursive: true });
